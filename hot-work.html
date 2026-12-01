@@ -22,58 +22,74 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.5 "Barlow", "Segoe UI", Arial, sans-serif; }
   .tape { height: 14px; background: repeating-linear-gradient(-45deg, var(--hivis) 0 18px, #1d2328 18px 36px); }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
   h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 700; line-height: 1.1; }
   h1 { font-size: 2.2rem; margin: 0; }
-  h2 { font-size: 1.5rem; margin: 0 0 12px; }
+  h2 { font-size: 1.9rem; margin: 0 0 20px; }
+  h2:focus { outline: none; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
   .lang { font: 600 1rem "Barlow", sans-serif; padding: 8px 14px; border: 2px solid var(--line); background: var(--sheet);
           color: var(--ink); border-radius: 6px; cursor: pointer; }
-  .lang:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
-  .intro { margin: 0 0 4px; padding: 10px 14px; border-left: 4px solid var(--hivis); background: var(--bg); border-radius: 4px; font-size: 0.95rem; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 24px 20px; }
 
-  .field { padding: 16px 0; border-top: 1px solid var(--line); }
-  .field:first-of-type { border-top: 0; }
-  .field > label, .field .label { display: block; font-weight: 600; font-size: 1.05rem; margin-bottom: 8px; }
-  .hint { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 400; margin-top: 2px; }
-  input[type="text"], input[type="date"], select {
-    width: 100%; font: 400 1.05rem "Barlow", sans-serif; padding: 12px 14px; border: 2px solid var(--line);
-    border-radius: 6px; background: var(--sheet); color: var(--ink); min-height: 52px;
+  /* Progress */
+  .progress { margin-bottom: 20px; }
+  .progress-text { display: block; font-weight: 600; color: var(--muted); font-size: 0.95rem; margin-bottom: 6px; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--hivis); transition: width 0.25s ease; }
+  @media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+
+  /* One question at a time */
+  .step[hidden] { display: none; }
+  .hint { margin: -12px 0 20px; color: var(--muted); }
+  input[type="text"], input[type="date"] {
+    width: 100%; font: 400 1.2rem "Barlow", sans-serif; padding: 14px 16px; border: 2px solid var(--line);
+    border-radius: 6px; background: var(--sheet); color: var(--ink); min-height: 58px;
   }
-  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .row2 { display: grid; grid-template-columns: 1fr; gap: 0 16px; }
-  @media (min-width: 600px) { .row2 { grid-template-columns: 1fr 1fr; } .row2 .field { border-top: 0; } }
 
-  /* Count with big − / + buttons */
-  .count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .stepper { display: inline-flex; align-items: stretch; border: 2px solid var(--line); border-radius: 6px; overflow: hidden; }
-  .stepper button { width: 56px; min-height: 52px; font: 700 1.6rem "Barlow Condensed", sans-serif; background: var(--bg);
+  /* Tap-to-pick choices (supervisor, yes/no) */
+  .choices { display: grid; gap: 10px; }
+  .choices.two { grid-template-columns: 1fr 1fr; }
+  .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .choice label { display: block; padding: 16px; min-height: 58px; border: 2px solid var(--line); border-radius: 6px;
+                  font-weight: 600; font-size: 1.1rem; cursor: pointer; }
+  .choices.two .choice label { text-align: center; font: 700 1.4rem "Barlow Condensed", sans-serif; }
+  .choice input:checked + label { border-color: var(--ink); background: var(--ink); color: var(--sheet); }
+  .choice input.yes:checked + label { border-color: var(--yes); background: var(--yes); color: #fff; }
+  .choice input.no:checked + label { border-color: var(--no); background: var(--no); color: #fff; }
+  .choice input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* Count with big − / + */
+  .stepper { display: inline-flex; border: 2px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .stepper button { width: 72px; min-height: 64px; font: 700 2rem "Barlow Condensed", sans-serif; background: var(--bg);
                     color: var(--ink); border: 0; cursor: pointer; }
-  .stepper input { width: 72px; text-align: center; font: 700 1.4rem "Barlow Condensed", sans-serif; border: 0;
+  .stepper input { width: 96px; text-align: center; font: 700 1.8rem "Barlow Condensed", sans-serif; border: 0;
                    border-left: 2px solid var(--line); border-right: 2px solid var(--line); background: var(--sheet);
                    color: var(--ink); -moz-appearance: textfield; }
   .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-  /* Photo button */
-  .photo { position: relative; flex: 1 1 220px; }
+  /* Photo */
+  .photo { position: relative; margin-top: 16px; }
   .photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
-  .photo-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; border: 2px dashed var(--line);
-               border-radius: 6px; font-weight: 600; color: var(--muted); overflow: hidden; }
-  .photo-btn img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; flex: none; }
-  .photo-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .photo-btn { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border: 2px dashed var(--line);
+               border-radius: 6px; font-weight: 600; color: var(--muted); }
+  .photo-btn img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; }
   .photo.has .photo-btn { border-style: solid; border-color: var(--yes); color: var(--ink); }
   .photo input:focus-visible + .photo-btn { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  .field.missing > label, .field.missing .label { color: var(--no); }
-  .field.missing input[type="text"], .field.missing input[type="date"], .field.missing select,
-  .field.missing .stepper, .field.missing .photo-btn { border-color: var(--no); }
+  .step.missing input[type="text"], .step.missing input[type="date"], .step.missing .stepper,
+  .step.missing .choice label, .step.missing-photo .photo-btn { border-color: var(--no); }
+  .err { min-height: 1.5em; margin: 14px 0 0; color: var(--no); font-weight: 600; }
 
-  .submit { width: 100%; margin-top: 8px; padding: 16px; font: 700 1.3rem "Barlow Condensed", sans-serif; background: var(--hivis);
-            color: #1d2328; border: 0; border-radius: 6px; cursor: pointer; }
-  .submit:disabled { opacity: 0.6; cursor: wait; }
+  /* Back / Next */
+  .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 16px; }
+  .nav button { padding: 16px; font: 700 1.3rem "Barlow Condensed", sans-serif; border-radius: 6px; cursor: pointer; min-height: 58px; }
+  .back { background: var(--sheet); color: var(--ink); border: 2px solid var(--line); }
+  .back:disabled { visibility: hidden; }
+  .next { background: var(--hivis); color: #1d2328; border: 0; }
+  .next:disabled { opacity: 0.6; cursor: wait; }
   .status { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; text-align: center; }
-  .status.err { color: var(--no); }
 
   .thanks { text-align: center; padding: 40px 24px; }
   .thanks[hidden], form[hidden] { display: none; }
@@ -93,7 +109,6 @@
     <button type="button" class="lang" id="langBtn"></button>
   </div>
 
-  <!-- Thank-you screen, shown after TeamDesk sends people back -->
   <section class="sheet thanks" id="thanks" hidden>
     <div class="check" aria-hidden="true">✓</div>
     <h2 data-t="thanksTitle"></h2>
@@ -101,137 +116,166 @@
     <a class="again" id="again" href="#" data-t="thanksAgain"></a>
   </section>
 
-  <!-- action and field names are filled in from CONFIG below -->
-  <form id="hotwork" method="post" enctype="multipart/form-data" accept-charset="UTF-8" novalidate>
+  <form id="theForm" method="post" enctype="multipart/form-data" accept-charset="UTF-8" novalidate>
     <input type="hidden" id="retURL">
-    <input type="hidden" id="dateValue">
-
-    <section class="sheet">
-      <h2 data-t="jobHeading"></h2>
-      <div class="row2">
-        <div class="field" id="date-row">
-          <label for="datePicker" data-t="date"></label>
-          <input type="date" id="datePicker">
-        </div>
-        <div class="field" id="supervisor-row">
-          <label for="supervisor" data-t="supervisor"></label>
-          <select id="supervisor"></select>
-        </div>
-      </div>
-      <div class="field" id="vessel-row">
-        <label for="vessel" data-t="vessel"></label>
-        <input type="text" id="vessel" autocomplete="off">
-      </div>
-      <div class="field" id="level-row">
-        <label for="level" data-t="level"></label>
-        <input type="text" id="level" autocomplete="off">
-      </div>
-    </section>
-
-    <section class="sheet">
-      <h2 data-t="safetyHeading"></h2>
-      <p class="intro" data-t="intro"></p>
-      <div id="counts"></div>
-    </section>
-
-    <button type="submit" class="submit" id="submitBtn" data-t="submit"></button>
+    <div class="progress">
+      <span class="progress-text" id="progressText" aria-live="polite"></span>
+      <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+    </div>
+    <div class="sheet" id="steps"></div>
+    <div class="nav">
+      <button type="button" class="back" id="backBtn"></button>
+      <button type="button" class="next" id="nextBtn"></button>
+    </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
   </form>
 </main>
 
 <script>
-  // ── CONFIG: paste values from TeamDesk's generated web-to-record form ──
+  // ── CONFIG ──────────────────────────────────────────────────────────
   const CONFIG = {
-    action:      "https://sarecycling.truebookspartners.com/secure/gateway.aspx?action=WebToRecord&app=80043&table=1817079",   // the <form action="..."> from TeamDesk
-    retURLField: "retURL", // same hidden field name as end-of-day.html
-    fields: {
-      date:       "f_79933710",
-      vessel:     "f_79933711",
-      supervisor: "f_79933712",
-      level:      "f_79933713"
-    }
+    action: "https://sarecycling.truebookspartners.com/secure/gateway.aspx?action=WebToRecord&app=80043&table=1817079",
+    retURLField: "retURL"
   };
 
-  // Supervisor choices. Keep in sync with the choices list on the TeamDesk column.
-  const SUPERVISORS = ["Jose Olivares", "Juan Vasquez", "Juan Sias", "Eliud De La Fuente"];
-
-  // Count items. photoField = "" means no photo for that item.
-  const COUNTS = [
-    { field: "f_79933714", photoField: "",            en: "How many fire watches do you have?",    es: "¿Cuántos Fire Watch tiene?" },
-    { field: "f_79933715",  photoField: "f_79933718", en: "How many water manifolds do you have?", es: "¿Cuántos manifolds de agua tiene?" },
-    { field: "f_79933716",       photoField: "f_79933719",  en: "How many buckets of foam do you have?", es: "¿Cuántos botes de foam tiene?" },
-    { field: "f_79933717",      photoField: "f_79933720", en: "How many hoses do you have?",           es: "¿Cuántas mangueras tiene?" }
+  // One entry = one screen. Types: date, text, choice, count, yesno.
+  // count can take a photoField. Order here is the order people see.
+  const STEPS = [
+    { type: "date",   field: "f_79933710", en: "What's the date?", es: "¿Cuál es la fecha?" },
+    { type: "text",   field: "f_79933711", en: "What's the vessel name?", es: "¿Cuál es el nombre del barco?" },
+    { type: "choice", field: "f_79933712", en: "Who is the supervisor?", es: "¿Quién es el supervisor?",
+      options: ["Jose Olivares", "Juan Vasquez", "Juan Sias", "Eliud De La Fuente"] },
+    { type: "text",   field: "f_79933713", en: "What level are you going to cut on?", es: "¿En qué nivel va a cortar?" },
+    { type: "count",  field: "f_79933714", en: "How many fire watches do you have?", es: "¿Cuántos Fire Watch tiene?" },
+    { type: "count",  field: "f_79933715", photoField: "f_79933718",
+      en: "How many water manifolds do you have?", es: "¿Cuántos manifolds de agua tiene?" },
+    { type: "count",  field: "f_79933716", photoField: "f_79933719",
+      en: "How many buckets of foam do you have?", es: "¿Cuántos botes de foam tiene?" },
+    { type: "count",  field: "f_79933717", photoField: "f_79933720",
+      en: "How many hoses do you have?", es: "¿Cuántas mangueras tiene?" }
   ];
 
   const TEXT = {
     en: {
-      title: "Hot Work", langBtn: "Español", jobHeading: "Job details",
-      date: "Date", supervisor: "Supervisor", choose: "Choose a supervisor",
-      vessel: "Vessel name", level: "Level where you're going to cut",
-      safetyHeading: "Fire safety",
-      intro: "Count what you have on site, then take a photo where it asks for one.",
-      addPhoto: "Take photo", photoTaken: "Photo added",
-      submit: "Submit hot work form", saving: "Sending… photos can take a moment.",
-      errMissing: "Fill in the items marked in red.",
-      thanksTitle: "Thank you!", thanksText: "Your hot work form was submitted.",
-      thanksAgain: "Submit another form"
+      title: "Hot Work", langBtn: "Español", progress: "Question {n} of {total}",
+      back: "Back", next: "Next", submit: "Submit",
+      photoHint: "Count them, then take a photo.", addPhoto: "Take photo", photoTaken: "Photo added — tap to retake",
+      yes: "Yes", no: "No",
+      errText: "Fill this in to continue.", errChoice: "Pick one to continue.",
+      errCount: "Enter a number to continue.", errPhoto: "Take a photo to continue.",
+      saving: "Sending… photos can take a moment.",
+      thanksTitle: "Thank you!", thanksText: "Your hot work form was submitted.", thanksAgain: "Submit another form"
     },
     es: {
-      title: "Trabajo Caliente", langBtn: "English", jobHeading: "Datos del trabajo",
-      date: "Fecha", supervisor: "Supervisor", choose: "Escoja un supervisor",
-      vessel: "Nombre del barco", level: "Nivel donde va a cortar",
-      safetyHeading: "Seguridad contra incendios",
-      intro: "Cuente lo que tiene en el sitio y tome una foto donde se pide.",
-      addPhoto: "Tomar foto", photoTaken: "Foto agregada",
-      submit: "Enviar trabajo caliente", saving: "Enviando… las fotos pueden tardar un momento.",
-      errMissing: "Llene los puntos marcados en rojo.",
-      thanksTitle: "¡Gracias!", thanksText: "Su formulario de trabajo caliente fue enviado.",
-      thanksAgain: "Enviar otro formulario"
+      title: "Trabajo Caliente", langBtn: "English", progress: "Pregunta {n} de {total}",
+      back: "Atrás", next: "Siguiente", submit: "Enviar",
+      photoHint: "Cuéntelos y tome una foto.", addPhoto: "Tomar foto", photoTaken: "Foto agregada — toque para repetir",
+      yes: "Sí", no: "No",
+      errText: "Llene esto para continuar.", errChoice: "Escoja una opción para continuar.",
+      errCount: "Ponga un número para continuar.", errPhoto: "Tome una foto para continuar.",
+      saving: "Enviando… las fotos pueden tardar un momento.",
+      thanksTitle: "¡Gracias!", thanksText: "Su formulario de trabajo caliente fue enviado.", thanksAgain: "Enviar otro formulario"
     }
   };
+  // ────────────────────────────────────────────────────────────────────
 
-  // ── Setup ──
-  const form = document.getElementById("hotwork");
+  const form = document.getElementById("theForm");
   form.action = CONFIG.action;
   document.getElementById("retURL").name = CONFIG.retURLField;
-  document.getElementById("dateValue").name = CONFIG.fields.date;
-  document.getElementById("vessel").name = CONFIG.fields.vessel;
-  document.getElementById("supervisor").name = CONFIG.fields.supervisor;
-  document.getElementById("level").name = CONFIG.fields.level;
 
   const params = new URLSearchParams(location.search);
   let lang = params.get("lang") || (() => { try { return localStorage.getItem("lang"); } catch { return null; } })() || "en";
   if (!TEXT[lang]) lang = "en";
+  let current = 0;
   let statusKey = "";
-  const statusEl = document.getElementById("status");
 
-  const countsEl = document.getElementById("counts");
-  COUNTS.forEach((c, i) => {
-    countsEl.insertAdjacentHTML("beforeend", `
-      <div class="field" id="c${i}-row">
-        <span class="label" id="c${i}-label"></span>
-        <div class="count-row">
-          <div class="stepper">
-            <button type="button" data-step="-1" data-i="${i}" aria-label="−1">−</button>
-            <input type="number" inputmode="numeric" min="0" step="1" id="c${i}" name="${c.field}" aria-labelledby="c${i}-label">
-            <button type="button" data-step="1" data-i="${i}" aria-label="+1">+</button>
-          </div>
-          ${c.photoField ? `
-          <div class="photo" id="p${i}-wrap">
-            <input type="file" accept="image/*" capture="environment" id="p${i}" name="${c.photoField}" aria-labelledby="c${i}-label">
-            <div class="photo-btn"><span data-photo="${i}"></span></div>
-          </div>` : ""}
-        </div>
-      </div>`);
+  // Build every screen once; only one is visible at a time
+  const stepsEl = document.getElementById("steps");
+  STEPS.forEach((s, i) => {
+    let body = "";
+    if (s.type === "date") {
+      body = `<input type="date" id="s${i}-picker" aria-labelledby="s${i}-q">
+              <input type="hidden" name="${s.field}" id="s${i}">`;
+    } else if (s.type === "text") {
+      body = `<input type="text" name="${s.field}" id="s${i}" autocomplete="off" aria-labelledby="s${i}-q">`;
+    } else if (s.type === "choice") {
+      body = `<div class="choices" role="radiogroup" aria-labelledby="s${i}-q">` + s.options.map((o, j) => `
+                <div class="choice"><input type="radio" name="${s.field}" id="s${i}-${j}">
+                <label for="s${i}-${j}"></label></div>`).join("") + `</div>`;
+    } else if (s.type === "yesno") {
+      body = `<div class="choices two" role="radiogroup" aria-labelledby="s${i}-q">
+                <div class="choice"><input type="radio" class="yes" name="${s.field}" value="Yes" id="s${i}-y"><label for="s${i}-y" data-t="yes"></label></div>
+                <div class="choice"><input type="radio" class="no" name="${s.field}" value="No" id="s${i}-n"><label for="s${i}-n" data-t="no"></label></div>
+              </div>`;
+    } else if (s.type === "count") {
+      body = `<div class="stepper">
+                <button type="button" data-step="-1" data-i="${i}" aria-label="−1">−</button>
+                <input type="number" inputmode="numeric" min="0" step="1" name="${s.field}" id="s${i}" aria-labelledby="s${i}-q">
+                <button type="button" data-step="1" data-i="${i}" aria-label="+1">+</button>
+              </div>` + (s.photoField ? `
+              <div class="photo" id="s${i}-photowrap">
+                <input type="file" accept="image/*" capture="environment" name="${s.photoField}" id="s${i}-photo" aria-labelledby="s${i}-q">
+                <div class="photo-btn"><span id="s${i}-phototext"></span></div>
+              </div>` : "");
+    }
+    stepsEl.insertAdjacentHTML("beforeend", `
+      <section class="step" id="step${i}" hidden>
+        <h2 id="s${i}-q" tabindex="-1"></h2>
+        ${s.photoField ? `<p class="hint" data-t="photoHint"></p>` : ""}
+        ${body}
+        <p class="err" id="s${i}-err"></p>
+      </section>`);
   });
 
-  const supSel = document.getElementById("supervisor");
-  function fillSupervisors() {
-    const current = supSel.value;
-    supSel.innerHTML = `<option value="">${TEXT[lang].choose}</option>` +
-      SUPERVISORS.map(n => `<option></option>`).join("");
-    SUPERVISORS.forEach((n, i) => { supSel.options[i + 1].textContent = n; supSel.options[i + 1].value = n; });
-    supSel.value = current;
+  // Fill in choice values and labels
+  STEPS.forEach((s, i) => {
+    if (s.type !== "choice") return;
+    s.options.forEach((o, j) => {
+      document.getElementById(`s${i}-${j}`).value = o;
+      document.querySelector(`label[for="s${i}-${j}"]`).textContent = o;
+    });
+  });
+
+  // Default date = today
+  STEPS.forEach((s, i) => {
+    if (s.type !== "date") return;
+    const now = new Date();
+    document.getElementById(`s${i}-picker`).value =
+      new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  });
+
+  // ── Checking each screen ──
+  function problem(i) {
+    const s = STEPS[i];
+    if (s.type === "date") return document.getElementById(`s${i}-picker`).value ? "" : "errText";
+    if (s.type === "text") return document.getElementById(`s${i}`).value.trim() ? "" : "errText";
+    if (s.type === "choice" || s.type === "yesno")
+      return form.querySelector(`input[name="${s.field}"]:checked`) ? "" : "errChoice";
+    if (s.type === "count") {
+      if (document.getElementById(`s${i}`).value === "") return "errCount";
+      if (s.photoField && !document.getElementById(`s${i}-photo`).files.length) return "errPhoto";
+    }
+    return "";
+  }
+  const errors = {};  // step index -> error key, shown only after they try to move on
+  function check(i) {
+    const p = problem(i);
+    errors[i] = p;
+    const sec = document.getElementById(`step${i}`);
+    sec.classList.toggle("missing", !!p && p !== "errPhoto");
+    sec.classList.toggle("missing-photo", p === "errPhoto");
+    return !p;
+  }
+
+  // ── Showing a screen ──
+  function show(i, moveFocus = true) {
+    current = i;
+    STEPS.forEach((_, j) => document.getElementById(`step${j}`).hidden = j !== i);
+    render();
+    if (!moveFocus) return;
+    const t = STEPS[i].type === "text" ? document.getElementById(`s${i}`) : document.getElementById(`s${i}-q`);
+    t.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }
 
   function render() {
@@ -240,34 +284,69 @@
     document.title = T.title;
     document.querySelectorAll("[data-t]").forEach(el => el.textContent = T[el.dataset.t]);
     document.getElementById("langBtn").textContent = T.langBtn;
-    COUNTS.forEach((c, i) => {
-      const label = document.getElementById(`c${i}-label`);
-      label.textContent = c[lang];
-      const span = document.querySelector(`[data-photo="${i}"]`);
-      if (span) {
-        const has = document.getElementById(`p${i}`).files.length > 0;
-        span.textContent = has ? T.photoTaken : T.addPhoto;
-      }
+    STEPS.forEach((s, i) => {
+      document.getElementById(`s${i}-q`).textContent = s[lang];
+      document.getElementById(`s${i}-err`).textContent = errors[i] ? T[errors[i]] : "";
+      const pt = document.getElementById(`s${i}-phototext`);
+      if (pt) pt.textContent = document.getElementById(`s${i}-photo`).files.length ? T.photoTaken : T.addPhoto;
     });
-    fillSupervisors();
-    statusEl.textContent = statusKey ? T[statusKey] : "";
+    const last = current === STEPS.length - 1;
+    document.getElementById("progressText").textContent =
+      T.progress.replace("{n}", current + 1).replace("{total}", STEPS.length);
+    document.getElementById("bar").style.width = ((current + 1) / STEPS.length * 100) + "%";
+    document.getElementById("backBtn").textContent = T.back;
+    document.getElementById("backBtn").disabled = current === 0;
+    document.getElementById("nextBtn").textContent = last ? T.submit : T.next;
+    document.getElementById("status").textContent = statusKey ? T[statusKey] : "";
     document.getElementById("retURL").value = location.href.split("?")[0] + "?saved=1&lang=" + lang;
   }
 
-  document.getElementById("langBtn").addEventListener("click", () => {
-    lang = lang === "en" ? "es" : "en";
-    try { localStorage.setItem("lang", lang); } catch {}
-    render();
+  // ── Back / Next / Submit ──
+  document.getElementById("backBtn").addEventListener("click", () => { if (current > 0) show(current - 1); });
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    if (!check(current)) { render(); return; }
+    if (current < STEPS.length - 1) { show(current + 1); return; }
+    submitForm();
   });
 
+  function submitForm() {
+    // Make sure nothing earlier was left empty
+    for (let i = 0; i < STEPS.length; i++) {
+      if (!check(i)) { show(i); return; }
+    }
+    STEPS.forEach((s, i) => {
+      if (s.type !== "date") return;
+      const [y, m, d] = document.getElementById(`s${i}-picker`).value.split("-");
+      document.getElementById(`s${i}`).value = `${m}/${d}/${y}`;
+    });
+    statusKey = "saving"; render();
+    document.getElementById("nextBtn").disabled = true;
+    document.getElementById("backBtn").disabled = true;
+    form.submit();
+  }
+
+  // Enter on a text box = Next, not an early submit
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.tagName === "INPUT") {
+      e.preventDefault();
+      document.getElementById("nextBtn").click();
+    }
+  });
+  form.addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("nextBtn").click(); });
+
+  // Clear the red as soon as they answer
+  function clearIfFixed(i) {
+    if (errors[i] && !problem(i)) { errors[i] = ""; document.getElementById(`step${i}`).classList.remove("missing", "missing-photo"); render(); }
+  }
+  stepsEl.addEventListener("input", (e) => { const sec = e.target.closest(".step"); if (sec) clearIfFixed(+sec.id.slice(4)); });
+
   // − / + buttons
-  countsEl.addEventListener("click", (e) => {
+  stepsEl.addEventListener("click", (e) => {
     const b = e.target.closest("[data-step]");
     if (!b) return;
-    const input = document.getElementById(`c${b.dataset.i}`);
-    const n = Math.max(0, (parseInt(input.value, 10) || 0) + Number(b.dataset.step));
-    input.value = n;
-    input.closest(".field").classList.remove("missing");
+    const input = document.getElementById(`s${b.dataset.i}`);
+    input.value = Math.max(0, (parseInt(input.value, 10) || 0) + Number(b.dataset.step));
+    clearIfFixed(+b.dataset.i);
   });
 
   // Shrink phone photos before upload so they send faster on a weak signal
@@ -285,33 +364,30 @@
       return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
     } catch { return file; }
   }
-
-  countsEl.addEventListener("change", async (e) => {
+  stepsEl.addEventListener("change", async (e) => {
     const t = e.target;
-    t.closest(".field")?.classList.remove("missing");
-    if (t.type !== "file" || !t.files.length) return;
-    const i = t.id.slice(1);
-    const small = await shrinkPhoto(t.files[0]);
-    try { const dt = new DataTransfer(); dt.items.add(small); t.files = dt.files; } catch {}
-    const btn = t.nextElementSibling;
-    btn.querySelector("img")?.remove();
-    const thumb = document.createElement("img");
-    thumb.alt = "";
-    thumb.src = URL.createObjectURL(t.files[0]);
-    btn.prepend(thumb);
-    document.getElementById(`p${i}-wrap`).classList.add("has");
+    const sec = t.closest(".step"); if (!sec) return;
+    const i = +sec.id.slice(4);
+    if (t.type === "file" && t.files.length) {
+      const small = await shrinkPhoto(t.files[0]);
+      try { const dt = new DataTransfer(); dt.items.add(small); t.files = dt.files; } catch {}
+      const btn = t.nextElementSibling;
+      btn.querySelector("img")?.remove();
+      const thumb = document.createElement("img");
+      thumb.alt = "";
+      thumb.src = URL.createObjectURL(t.files[0]);
+      btn.prepend(thumb);
+      document.getElementById(`s${i}-photowrap`).classList.add("has");
+    }
+    clearIfFixed(i);
     render();
   });
 
-  ["vessel", "level", "supervisor", "datePicker"].forEach(id =>
-    document.getElementById(id).addEventListener("input", e => e.target.closest(".field").classList.remove("missing")));
-
-  // Default date = today
-  const now = new Date();
-  document.getElementById("datePicker").value =
-    new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-
-  function formatDate(iso) { const [y, m, d] = iso.split("-"); return `${m}/${d}/${y}`; }
+  document.getElementById("langBtn").addEventListener("click", () => {
+    lang = lang === "en" ? "es" : "en";
+    try { localStorage.setItem("lang", lang); } catch {}
+    render();
+  });
 
   if (params.has("saved")) {
     document.getElementById("thanks").hidden = false;
@@ -322,36 +398,7 @@
     location.href = location.href.split("?")[0] + "?lang=" + lang;
   });
 
-  render();
-
-  form.addEventListener("submit", (e) => {
-    const checks = [
-      ["date-row", document.getElementById("datePicker").value],
-      ["supervisor-row", supSel.value],
-      ["vessel-row", document.getElementById("vessel").value.trim()],
-      ["level-row", document.getElementById("level").value.trim()]
-    ];
-    COUNTS.forEach((c, i) => {
-      const ok = document.getElementById(`c${i}`).value !== "" &&
-                 (!c.photoField || document.getElementById(`p${i}`).files.length > 0);
-      checks.push([`c${i}-row`, ok]);
-    });
-    let first = null;
-    checks.forEach(([id, ok]) => {
-      const row = document.getElementById(id);
-      row.classList.toggle("missing", !ok);
-      if (!ok && !first) first = row;
-    });
-    if (first) {
-      e.preventDefault();
-      statusKey = "errMissing"; statusEl.className = "status err"; render();
-      first.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    document.getElementById("dateValue").value = formatDate(document.getElementById("datePicker").value);
-    statusKey = "saving"; statusEl.className = "status"; render();
-    document.getElementById("submitBtn").disabled = true;
-  });
+  show(0, false);
 </script>
 </body>
 </html>
