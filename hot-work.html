@@ -43,7 +43,7 @@
   /* One question at a time */
   .step[hidden] { display: none; }
   .hint { margin: -12px 0 20px; color: var(--muted); }
-  input[type="text"], input[type="date"] {
+  input[type="text"], input[type="date"], select {
     width: 100%; font: 400 1.2rem "Barlow", sans-serif; padding: 14px 16px; border: 2px solid var(--line);
     border-radius: 6px; background: var(--sheet); color: var(--ink); min-height: 58px;
   }
@@ -55,6 +55,14 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%235b6670' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 14px center; padding-right: 48px;
   }
+  select {
+    -webkit-appearance: none; appearance: none; padding-right: 48px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235b6670' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  .retry { margin-top: 12px; padding: 10px 18px; font: 700 1.1rem "Barlow Condensed", sans-serif; background: var(--sheet);
+           color: var(--ink); border: 2px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .retry[hidden] { display: none; }
   input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   input[type="date"]::-webkit-datetime-edit { padding: 0; }
   /* Desktop Chrome: hide its small icon but keep the whole box clickable */
@@ -90,7 +98,7 @@
   .photo.has .photo-btn { border-style: solid; border-color: var(--yes); color: var(--ink); }
   .photo input:focus-visible + .photo-btn { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  .step.missing input[type="text"], .step.missing input[type="date"], .step.missing .stepper,
+  .step.missing input[type="text"], .step.missing input[type="date"], .step.missing select, .step.missing .stepper,
   .step.missing .choice label, .step.missing-photo .photo-btn { border-color: var(--no); }
   .err { min-height: 1.5em; margin: 14px 0 0; color: var(--no); font-weight: 600; }
 
@@ -147,14 +155,16 @@
   // ── CONFIG ──────────────────────────────────────────────────────────
   const CONFIG = {
     action: "https://sarecycling.truebookspartners.com/secure/gateway.aspx?action=WebToRecord&app=80043&table=1817079",
-    retURLField: "retURL"
+    retURLField: "retURL",
+    listsUrl: "https://qnimkx7gfxz3gnatbazbfz5pbe0jqoon.lambda-url.us-east-1.on.aws/"   // returns dropdown lists from TeamDesk (see lambda)
   };
 
-  // One entry = one screen. Types: date, text, choice, count, yesno.
+  // One entry = one screen. Types: date, text, choice, select, count, yesno.
+  // select = dropdown loaded from TeamDesk through the Lambda (list name must exist in the Lambda's LISTS).
   // count can take a photoField. Order here is the order people see.
   const STEPS = [
     { type: "date",   field: "f_79933710", en: "What's the date?", es: "¿Cuál es la fecha?" },
-    { type: "text",   field: "f_79933711", en: "What's the vessel name?", es: "¿Cuál es el nombre del barco?" },
+    { type: "select", field: "f_79985157", list: "vessels", en: "Which vessel?", es: "¿Qué barco?" },
     { type: "choice", field: "f_79933712", en: "Who is the supervisor?", es: "¿Quién es el supervisor?",
       options: ["Jose Olivares", "Juan Vasquez", "Juan Sias", "Eliud De La Fuente"] },
     { type: "text",   field: "f_79933713", en: "What level are you going to cut on?", es: "¿En qué nivel va a cortar?" },
@@ -172,7 +182,8 @@
       title: "Hot Work", langBtn: "Español", progress: "Question {n} of {total}",
       back: "Back", next: "Next", submit: "Submit",
       photoHint: "Count them, then take a photo.", addPhoto: "Take photo", photoTaken: "Photo added — tap to retake",
-      yes: "Yes", no: "No",
+      yes: "Yes", no: "No", choose: "Choose one", loading: "Loading…", retry: "Retry",
+      errLoad: "Couldn't load the list. Check your signal and tap Retry.",
       errText: "Fill this in to continue.", errChoice: "Pick one to continue.",
       errCount: "Enter a number to continue.", errPhoto: "Take a photo to continue.",
       saving: "Sending… photos can take a moment.",
@@ -182,7 +193,8 @@
       title: "Trabajo Caliente", langBtn: "English", progress: "Pregunta {n} de {total}",
       back: "Atrás", next: "Siguiente", submit: "Enviar",
       photoHint: "Cuéntelos y tome una foto.", addPhoto: "Tomar foto", photoTaken: "Foto agregada — toque para repetir",
-      yes: "Sí", no: "No",
+      yes: "Sí", no: "No", choose: "Escoja uno", loading: "Cargando…", retry: "Reintentar",
+      errLoad: "No se pudo cargar la lista. Revise su señal y toque Reintentar.",
       errText: "Llene esto para continuar.", errChoice: "Escoja una opción para continuar.",
       errCount: "Ponga un número para continuar.", errPhoto: "Tome una foto para continuar.",
       saving: "Enviando… las fotos pueden tardar un momento.",
@@ -210,6 +222,9 @@
               <input type="hidden" name="${s.field}" id="s${i}">`;
     } else if (s.type === "text") {
       body = `<input type="text" name="${s.field}" id="s${i}" autocomplete="off" aria-labelledby="s${i}-q">`;
+    } else if (s.type === "select") {
+      body = `<select name="${s.field}" id="s${i}" aria-labelledby="s${i}-q"><option value=""></option></select>
+              <button type="button" class="retry" id="s${i}-retry" data-t="retry" hidden></button>`;
     } else if (s.type === "choice") {
       body = `<div class="choices" role="radiogroup" aria-labelledby="s${i}-q">` + s.options.map((o, j) => `
                 <div class="choice"><input type="radio" name="${s.field}" id="s${i}-${j}">
@@ -248,6 +263,32 @@
     });
   });
 
+  // Load dropdown lists (e.g. active vessels) from TeamDesk through the Lambda
+  async function loadList(i) {
+    const s = STEPS[i];
+    const sel = document.getElementById(`s${i}`);
+    const retry = document.getElementById(`s${i}-retry`);
+    s.state = "loading"; retry.hidden = true; errors[i] = "";
+    document.getElementById(`step${i}`).classList.remove("missing");
+    render();
+    try {
+      const r = await fetch(`${CONFIG.listsUrl}?list=${encodeURIComponent(s.list)}`);
+      if (!r.ok) throw new Error(r.status);
+      const items = await r.json();          // [{ value, label }]
+      sel.length = 1;
+      items.forEach(it => sel.add(new Option(it.label, it.value)));
+      s.state = "ready";
+    } catch {
+      s.state = "failed"; retry.hidden = false; errors[i] = "errLoad";
+      document.getElementById(`step${i}`).classList.add("missing");
+    }
+    render();
+  }
+  STEPS.forEach((s, i) => {
+    if (s.type !== "select") return;
+    document.getElementById(`s${i}-retry`).addEventListener("click", () => loadList(i));
+  });
+
   // Default date = today
   STEPS.forEach((s, i) => {
     if (s.type !== "date") return;
@@ -261,6 +302,10 @@
     const s = STEPS[i];
     if (s.type === "date") return document.getElementById(`s${i}-picker`).value ? "" : "errText";
     if (s.type === "text") return document.getElementById(`s${i}`).value.trim() ? "" : "errText";
+    if (s.type === "select") {
+      if (s.state !== "ready") return "errLoad";
+      return document.getElementById(`s${i}`).value ? "" : "errChoice";
+    }
     if (s.type === "choice" || s.type === "yesno")
       return form.querySelector(`input[name="${s.field}"]:checked`) ? "" : "errChoice";
     if (s.type === "count") {
@@ -299,6 +344,8 @@
     STEPS.forEach((s, i) => {
       document.getElementById(`s${i}-q`).textContent = s[lang];
       document.getElementById(`s${i}-err`).textContent = errors[i] ? T[errors[i]] : "";
+      if (s.type === "select")
+        document.getElementById(`s${i}`).options[0].textContent = s.state === "loading" ? T.loading : T.choose;
       const pt = document.getElementById(`s${i}-phototext`);
       if (pt) pt.textContent = document.getElementById(`s${i}-photo`).files.length ? T.photoTaken : T.addPhoto;
     });
@@ -411,6 +458,7 @@
   });
 
   show(0, false);
+  STEPS.forEach((s, i) => { if (s.type === "select") loadList(i); });
 </script>
 </body>
 </html>
