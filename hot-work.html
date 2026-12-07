@@ -174,7 +174,11 @@
     { type: "count",  field: "f_79933716", photoField: "f_79933719",
       en: "How many buckets of foam do you have?", es: "¿Cuántos botes de foam tiene?" },
     { type: "count",  field: "f_79933717", photoField: "f_79933720",
-      en: "How many hoses do you have?", es: "¿Cuántas mangueras tiene?" }
+      en: "How many hoses do you have?", es: "¿Cuántas mangueras tiene?" },
+    { type: "text",   field: "f_80088440", autocomplete: "name",
+      en: "Signature", es: "Firma",
+      hint: { en: "Type your full name. This counts as your signature.",
+              es: "Escriba su nombre completo. Esto cuenta como su firma." } }
   ];
 
   const TEXT = {
@@ -221,7 +225,7 @@
       body = `<input type="date" id="s${i}-picker" aria-labelledby="s${i}-q">
               <input type="hidden" name="${s.field}" id="s${i}">`;
     } else if (s.type === "text") {
-      body = `<input type="text" name="${s.field}" id="s${i}" autocomplete="off" aria-labelledby="s${i}-q">`;
+      body = `<input type="text" name="${s.field}" id="s${i}" autocomplete="${s.autocomplete || "off"}" maxlength="${s.maxlength || 40}" aria-labelledby="s${i}-q">`;
     } else if (s.type === "select") {
       body = `<select name="${s.field}" id="s${i}" aria-labelledby="s${i}-q"><option value=""></option></select>
               <button type="button" class="retry" id="s${i}-retry" data-t="retry" hidden></button>`;
@@ -249,6 +253,7 @@
       <section class="step" id="step${i}" hidden>
         <h2 id="s${i}-q" tabindex="-1"></h2>
         ${s.photoField ? `<p class="hint" data-t="photoHint"></p>` : ""}
+        ${s.hint ? `<p class="hint" id="s${i}-hint"></p>` : ""}
         ${body}
         <p class="err" id="s${i}-err"></p>
       </section>`);
@@ -343,6 +348,7 @@
     document.getElementById("langBtn").textContent = T.langBtn;
     STEPS.forEach((s, i) => {
       document.getElementById(`s${i}-q`).textContent = s[lang];
+      if (s.hint) document.getElementById(`s${i}-hint`).textContent = s.hint[lang];
       document.getElementById(`s${i}-err`).textContent = errors[i] ? T[errors[i]] : "";
       if (s.type === "select")
         document.getElementById(`s${i}`).options[0].textContent = s.state === "loading" ? T.loading : T.choose;
