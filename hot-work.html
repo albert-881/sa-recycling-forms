@@ -89,17 +89,34 @@
                    color: var(--ink); -moz-appearance: textfield; }
   .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-  /* Photo */
-  .photo { position: relative; margin-top: 16px; }
-  .photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
-  .photo-btn { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border: 2px dashed var(--line);
-               border-radius: 6px; font-weight: 600; color: var(--muted); }
-  .photo-btn img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; flex: none; }
-  .photo.has .photo-btn { border-style: solid; border-color: var(--yes); color: var(--ink); }
-  .photo input:focus-visible + .photo-btn { outline: 3px solid var(--focus); outline-offset: 2px; }
+  /* Photos: one per item counted */
+  .photos { margin-top: 18px; }
+  .photos[hidden], .add-photo[hidden] { display: none; }
+  .photo-count { display: block; font-weight: 600; margin-bottom: 10px; }
+  .photo-count.done { color: var(--yes); }
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .photo-grid:empty { display: none; }
+  .thumb { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--bg); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .num { position: absolute; left: 4px; top: 4px; min-width: 22px; padding: 0 6px; border-radius: 11px;
+                background: rgba(0,0,0,.65); color: #fff; font-size: .8rem; font-weight: 700; text-align: center; line-height: 22px; }
+  .thumb .del { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+                background: rgba(0,0,0,.65); color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+  .add-photo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 10px 16px;
+               border: 2px dashed var(--line); border-radius: 6px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .add-photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+  .add-photo:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* Signature pad */
+  .sigpad { position: relative; height: 200px; border: 2px solid var(--line); border-radius: 6px; background: #fff; touch-action: none; }
+  .sigpad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .sigpad .baseline { position: absolute; left: 20px; right: 20px; bottom: 44px; border-bottom: 2px dashed #cfd5da; pointer-events: none; }
+  .sigpad .x { position: absolute; left: 20px; bottom: 50px; font: 700 1.4rem "Barlow Condensed", sans-serif; color: #9aa6b0; pointer-events: none; }
+  .small-btn { margin-top: 12px; padding: 10px 18px; font: 700 1.1rem "Barlow Condensed", sans-serif; background: var(--sheet);
+               color: var(--ink); border: 2px solid var(--line); border-radius: 6px; cursor: pointer; }
 
   .step.missing input[type="text"], .step.missing input[type="date"], .step.missing select, .step.missing .stepper,
-  .step.missing .choice label, .step.missing-photo .photo-btn { border-color: var(--no); }
+  .step.missing .choice label, .step.missing .sigpad, .step.missing-photo .add-photo { border-color: var(--no); }
   .err { min-height: 1.5em; margin: 14px 0 0; color: var(--no); font-weight: 600; }
 
   /* Back / Next */
@@ -159,7 +176,8 @@
     listsUrl: "https://qnimkx7gfxz3gnatbazbfz5pbe0jqoon.lambda-url.us-east-1.on.aws/"   // returns dropdown lists from TeamDesk (see lambda)
   };
 
-  // One entry = one screen. Types: date, text, choice, select, count, yesno.
+  // One entry = one screen. Types: date, text, choice, select, count, yesno, signature.
+  // count + photoField: they must add exactly as many photos as the number entered.
   // select = dropdown loaded from TeamDesk through the Lambda (list name must exist in the Lambda's LISTS).
   // count can take a photoField. Order here is the order people see.
   const STEPS = [
@@ -175,32 +193,37 @@
       en: "How many buckets of foam do you have?", es: "¿Cuántos botes de foam tiene?" },
     { type: "count",  field: "f_79933717", photoField: "f_79933720",
       en: "How many hoses do you have?", es: "¿Cuántas mangueras tiene?" },
-    { type: "text",   field: "f_80088440", autocomplete: "name",
-      en: "Signature", es: "Firma",
-      hint: { en: "Type your full name. This counts as your signature.",
-              es: "Escriba su nombre completo. Esto cuenta como su firma." } }
+    { type: "signature", field: "f_80221962", en: "Signature", es: "Firma",
+      hint: { en: "Sign in the box with your finger, or with the mouse on a computer.",
+              es: "Firme en el cuadro con el dedo, o con el mouse en una computadora." } }
   ];
 
   const TEXT = {
     en: {
       title: "Hot Work", langBtn: "Español", progress: "Question {n} of {total}",
       back: "Back", next: "Next", submit: "Submit",
-      photoHint: "Count them, then take a photo.", addPhoto: "Take photo", photoTaken: "Photo added — tap to retake",
+      photoHint: "Count them, then add one photo of each.", addPhoto: "+ Add photo",
+      photoCount: "Photos: {have} of {n}", photoDone: "All {n} photos added ✓", removePhoto: "Remove photo",
+      errPhotoMore: "Add {left} more photo(s) to continue.", errPhotoExtra: "You have {extra} photo(s) too many. Remove the extra ones.",
+      clear: "Clear", errSign: "Sign in the box to continue.", building: "Preparing photos…",
       yes: "Yes", no: "No", choose: "Choose one", loading: "Loading…", retry: "Retry",
       errLoad: "Couldn't load the list. Check your signal and tap Retry.",
       errText: "Fill this in to continue.", errChoice: "Pick one to continue.",
-      errCount: "Enter a number to continue.", errPhoto: "Take a photo to continue.",
+      errCount: "Enter a number to continue.",
       saving: "Sending… photos can take a moment.",
       thanksTitle: "Thank you!", thanksText: "Your hot work form was submitted.", thanksAgain: "Submit another form"
     },
     es: {
       title: "Trabajo Caliente", langBtn: "English", progress: "Pregunta {n} de {total}",
       back: "Atrás", next: "Siguiente", submit: "Enviar",
-      photoHint: "Cuéntelos y tome una foto.", addPhoto: "Tomar foto", photoTaken: "Foto agregada — toque para repetir",
+      photoHint: "Cuéntelos y agregue una foto de cada uno.", addPhoto: "+ Agregar foto",
+      photoCount: "Fotos: {have} de {n}", photoDone: "Las {n} fotos están listas ✓", removePhoto: "Quitar foto",
+      errPhotoMore: "Agregue {left} foto(s) más para continuar.", errPhotoExtra: "Tiene {extra} foto(s) de más. Quite las que sobran.",
+      clear: "Borrar", errSign: "Firme en el cuadro para continuar.", building: "Preparando fotos…",
       yes: "Sí", no: "No", choose: "Escoja uno", loading: "Cargando…", retry: "Reintentar",
       errLoad: "No se pudo cargar la lista. Revise su señal y toque Reintentar.",
       errText: "Llene esto para continuar.", errChoice: "Escoja una opción para continuar.",
-      errCount: "Ponga un número para continuar.", errPhoto: "Tome una foto para continuar.",
+      errCount: "Ponga un número para continuar.",
       saving: "Enviando… las fotos pueden tardar un momento.",
       thanksTitle: "¡Gracias!", thanksText: "Su formulario de trabajo caliente fue enviado.", thanksAgain: "Enviar otro formulario"
     }
@@ -244,10 +267,22 @@
                 <input type="number" inputmode="numeric" min="0" step="1" name="${s.field}" id="s${i}" aria-labelledby="s${i}-q">
                 <button type="button" data-step="1" data-i="${i}" aria-label="+1">+</button>
               </div>` + (s.photoField ? `
-              <div class="photo" id="s${i}-photowrap">
-                <input type="file" accept="image/*" capture="environment" name="${s.photoField}" id="s${i}-photo" aria-labelledby="s${i}-q">
-                <div class="photo-btn"><span id="s${i}-phototext"></span></div>
+              <div class="photos" id="s${i}-photos" hidden>
+                <span class="photo-count" id="s${i}-pcount"></span>
+                <div class="photo-grid" id="s${i}-grid"></div>
+                <label class="add-photo" id="s${i}-add">
+                  <input type="file" accept="image/*" capture="environment" multiple id="s${i}-pick" data-pick="${i}">
+                  <span data-t="addPhoto"></span>
+                </label>
+                <input type="file" name="${s.photoField}" id="s${i}-photo" hidden>
               </div>` : "");
+      if (s.photoField) s.photos = [];
+    } else if (s.type === "signature") {
+      body = `<div class="sigpad"><span class="baseline"></span><span class="x" aria-hidden="true">✕</span>
+                <canvas id="s${i}-pad" aria-labelledby="s${i}-q"></canvas></div>
+              <button type="button" class="small-btn" id="s${i}-clear" data-t="clear"></button>
+              <input type="file" name="${s.field}" id="s${i}" hidden>`;
+      s.strokes = [];
     }
     stepsEl.insertAdjacentHTML("beforeend", `
       <section class="step" id="step${i}" hidden>
@@ -311,21 +346,32 @@
       if (s.state !== "ready") return "errLoad";
       return document.getElementById(`s${i}`).value ? "" : "errChoice";
     }
+    if (s.type === "signature") return s.strokes.length ? "" : "errSign";
     if (s.type === "choice" || s.type === "yesno")
       return form.querySelector(`input[name="${s.field}"]:checked`) ? "" : "errChoice";
     if (s.type === "count") {
       if (document.getElementById(`s${i}`).value === "") return "errCount";
-      if (s.photoField && !document.getElementById(`s${i}-photo`).files.length) return "errPhoto";
+      if (s.photoField) {
+        const n = needed(i), have = s.photos.length;
+        if (have < n) return "errPhotoMore";
+        if (have > n) return "errPhotoExtra";
+      }
     }
     return "";
   }
   const errors = {};  // step index -> error key, shown only after they try to move on
+  const needed = (i) => Math.max(0, parseInt(document.getElementById(`s${i}`).value, 10) || 0);
+  function fill(i, str) {
+    const s = STEPS[i], n = s.photoField ? needed(i) : 0, have = s.photos ? s.photos.length : 0;
+    return str.replace("{n}", n).replace("{have}", have).replace("{left}", n - have).replace("{extra}", have - n);
+  }
   function check(i) {
     const p = problem(i);
     errors[i] = p;
     const sec = document.getElementById(`step${i}`);
-    sec.classList.toggle("missing", !!p && p !== "errPhoto");
-    sec.classList.toggle("missing-photo", p === "errPhoto");
+    const photoErr = p === "errPhotoMore" || p === "errPhotoExtra";
+    sec.classList.toggle("missing", !!p && !photoErr);
+    sec.classList.toggle("missing-photo", photoErr);
     return !p;
   }
 
@@ -333,6 +379,7 @@
   function show(i, moveFocus = true) {
     current = i;
     STEPS.forEach((_, j) => document.getElementById(`step${j}`).hidden = j !== i);
+    if (STEPS[i].type === "signature") sizePad(i);
     render();
     if (!moveFocus) return;
     const t = STEPS[i].type === "text" ? document.getElementById(`s${i}`) : document.getElementById(`s${i}-q`);
@@ -349,11 +396,18 @@
     STEPS.forEach((s, i) => {
       document.getElementById(`s${i}-q`).textContent = s[lang];
       if (s.hint) document.getElementById(`s${i}-hint`).textContent = s.hint[lang];
-      document.getElementById(`s${i}-err`).textContent = errors[i] ? T[errors[i]] : "";
+      document.getElementById(`s${i}-err`).textContent = errors[i] ? fill(i, T[errors[i]]) : "";
       if (s.type === "select")
         document.getElementById(`s${i}`).options[0].textContent = s.state === "loading" ? T.loading : T.choose;
-      const pt = document.getElementById(`s${i}-phototext`);
-      if (pt) pt.textContent = document.getElementById(`s${i}-photo`).files.length ? T.photoTaken : T.addPhoto;
+      if (s.photoField) {
+        const n = needed(i), have = s.photos.length;
+        document.getElementById(`s${i}-photos`).hidden = n === 0 && have === 0;
+        document.getElementById(`s${i}-add`).hidden = have >= n;
+        const pc = document.getElementById(`s${i}-pcount`);
+        pc.textContent = fill(i, have === n && n > 0 ? T.photoDone : T.photoCount);
+        pc.classList.toggle("done", have === n && n > 0);
+        document.querySelectorAll(`#s${i}-grid .del`).forEach(b => b.setAttribute("aria-label", T.removePhoto));
+      }
     });
     const last = current === STEPS.length - 1;
     document.getElementById("progressText").textContent =
@@ -374,10 +428,18 @@
     submitForm();
   });
 
-  function submitForm() {
+  async function submitForm() {
     // Make sure nothing earlier was left empty
     for (let i = 0; i < STEPS.length; i++) {
       if (!check(i)) { show(i); return; }
+    }
+    document.getElementById("nextBtn").disabled = true;
+    document.getElementById("backBtn").disabled = true;
+    statusKey = "building"; render();
+    for (let i = 0; i < STEPS.length; i++) {
+      const s = STEPS[i];
+      if (s.photoField) setFile(`s${i}-photo`, s.photos.length ? await makeGrid(s.photos.map(p => p.file), `photos-${i}.jpg`) : null);
+      if (s.type === "signature") setFile(`s${i}`, await signatureFile(i));
     }
     STEPS.forEach((s, i) => {
       if (s.type !== "date") return;
@@ -385,8 +447,6 @@
       document.getElementById(`s${i}`).value = `${m}/${d}/${y}`;
     });
     statusKey = "saving"; render();
-    document.getElementById("nextBtn").disabled = true;
-    document.getElementById("backBtn").disabled = true;
     form.submit();
   }
 
@@ -403,7 +463,7 @@
   function clearIfFixed(i) {
     if (errors[i] && !problem(i)) { errors[i] = ""; document.getElementById(`step${i}`).classList.remove("missing", "missing-photo"); render(); }
   }
-  stepsEl.addEventListener("input", (e) => { const sec = e.target.closest(".step"); if (sec) clearIfFixed(+sec.id.slice(4)); });
+  stepsEl.addEventListener("input", (e) => { const sec = e.target.closest(".step"); if (sec) { clearIfFixed(+sec.id.slice(4)); render(); } });
 
   // − / + buttons
   stepsEl.addEventListener("click", (e) => {
@@ -411,7 +471,7 @@
     if (!b) return;
     const input = document.getElementById(`s${b.dataset.i}`);
     input.value = Math.max(0, (parseInt(input.value, 10) || 0) + Number(b.dataset.step));
-    clearIfFixed(+b.dataset.i);
+    clearIfFixed(+b.dataset.i); render();
   });
 
   // Shrink phone photos before upload so they send faster on a weak signal
@@ -429,24 +489,129 @@
       return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
     } catch { return file; }
   }
+  // Add photos (one or several at a time)
   stepsEl.addEventListener("change", async (e) => {
     const t = e.target;
-    const sec = t.closest(".step"); if (!sec) return;
-    const i = +sec.id.slice(4);
-    if (t.type === "file" && t.files.length) {
-      const small = await shrinkPhoto(t.files[0]);
-      try { const dt = new DataTransfer(); dt.items.add(small); t.files = dt.files; } catch {}
-      const btn = t.nextElementSibling;
-      btn.querySelector("img")?.remove();
-      const thumb = document.createElement("img");
-      thumb.alt = "";
-      thumb.src = URL.createObjectURL(t.files[0]);
-      btn.prepend(thumb);
-      document.getElementById(`s${i}-photowrap`).classList.add("has");
+    if (!t.dataset.pick) return;
+    const i = +t.dataset.pick, s = STEPS[i];
+    for (const f of [...t.files]) {
+      const file = await shrinkPhoto(f);
+      s.photos.push({ file, url: URL.createObjectURL(file) });
     }
-    clearIfFixed(i);
-    render();
+    t.value = "";                       // lets them pick the same photo again after removing it
+    drawThumbs(i); clearIfFixed(i); render();
   });
+  function drawThumbs(i) {
+    const grid = document.getElementById(`s${i}-grid`);
+    grid.innerHTML = "";
+    STEPS[i].photos.forEach((p, k) => {
+      const d = document.createElement("div");
+      d.className = "thumb";
+      d.innerHTML = `<img alt=""><span class="num">${k + 1}</span><button type="button" class="del" data-del="${i}:${k}">×</button>`;
+      d.querySelector("img").src = p.url;
+      grid.appendChild(d);
+    });
+  }
+  stepsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-del]");
+    if (!b) return;
+    const [i, k] = b.dataset.del.split(":").map(Number);
+    URL.revokeObjectURL(STEPS[i].photos[k].url);
+    STEPS[i].photos.splice(k, 1);
+    drawThumbs(i); clearIfFixed(i); render();
+  });
+
+  // Put a generated file into a hidden file input so it's sent with the form
+  function setFile(id, file) {
+    const input = document.getElementById(id);
+    const dt = new DataTransfer();
+    if (file) dt.items.add(file);
+    input.files = dt.files;
+  }
+
+  // Several photos -> one numbered grid image (TeamDesk keeps one file per photo column)
+  async function makeGrid(files, name) {
+    if (files.length === 1) return files[0];
+    const W = 1600, gap = 12, cols = Math.ceil(Math.sqrt(files.length)), rows = Math.ceil(files.length / cols);
+    const tw = Math.floor((W - gap * (cols + 1)) / cols), th = Math.round(tw * 0.75);
+    const c = document.createElement("canvas");
+    c.width = W; c.height = rows * th + gap * (rows + 1);
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    for (let k = 0; k < files.length; k++) {
+      const x = gap + (k % cols) * (tw + gap), y = gap + Math.floor(k / cols) * (th + gap);
+      try {
+        const img = await createImageBitmap(files[k]);
+        const sc = Math.min(tw / img.width, th / img.height);           // fit whole photo, no cropping
+        const w = img.width * sc, h = img.height * sc;
+        g.fillStyle = "#eceeef"; g.fillRect(x, y, tw, th);
+        g.drawImage(img, x + (tw - w) / 2, y + (th - h) / 2, w, h);
+      } catch {}
+      const r = Math.max(20, Math.round(tw * 0.06));
+      g.fillStyle = "rgba(0,0,0,.7)"; g.beginPath(); g.arc(x + r + 8, y + r + 8, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fff"; g.font = `bold ${Math.round(r * 1.1)}px Arial`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(String(k + 1), x + r + 8, y + r + 9);
+    }
+    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.82));
+    return new File([blob], name, { type: "image/jpeg" });
+  }
+
+  // ── Signature pad: finger, pen or mouse ──
+  // Strokes are kept as 0–1 coordinates so the pad can be resized and redrawn.
+  function sizePad(i) {
+    const c = document.getElementById(`s${i}-pad`), r = c.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+    drawStrokes(c, STEPS[i].strokes, 2.6 * dpr);
+  }
+  function drawStrokes(c, strokes, lw) {
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    g.lineWidth = lw; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#0b1f4d";
+    strokes.forEach(st => {
+      g.beginPath();
+      st.forEach((p, k) => k ? g.lineTo(p.x * c.width, p.y * c.height) : g.moveTo(p.x * c.width, p.y * c.height));
+      if (st.length === 1) g.lineTo(st[0].x * c.width + 0.1, st[0].y * c.height);
+      g.stroke();
+    });
+  }
+  STEPS.forEach((s, i) => {
+    if (s.type !== "signature") return;
+    const c = document.getElementById(`s${i}-pad`);
+    let drawing = false;
+    const pt = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+    c.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); drawing = true; c.setPointerCapture(e.pointerId);
+      s.strokes.push([pt(e)]); drawStrokes(c, s.strokes, 2.6 * (window.devicePixelRatio || 1));
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      s.strokes[s.strokes.length - 1].push(pt(e));
+      drawStrokes(c, s.strokes, 2.6 * (window.devicePixelRatio || 1));
+    });
+    const end = () => { if (drawing) { drawing = false; clearIfFixed(i); } };
+    c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+    document.getElementById(`s${i}-clear`).addEventListener("click", () => {
+      s.strokes = []; sizePad(i);
+    });
+    window.addEventListener("resize", () => { if (current === i) sizePad(i); });
+  });
+  // Signature -> PNG at a fixed size that fits the PDF page
+  async function signatureFile(i) {
+    const pad = document.getElementById(`s${i}-pad`).getBoundingClientRect();
+    const c = document.createElement("canvas");
+    c.width = 600; c.height = Math.round(600 * (pad.height / pad.width || 0.4));
+    const g = c.getContext("2d");
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    drawStrokes(c, STEPS[i].strokes, 3);
+    // drawStrokes clears to transparent, so paint white behind the ink
+    const out = document.createElement("canvas"); out.width = c.width; out.height = c.height;
+    const o = out.getContext("2d"); o.fillStyle = "#ffffff"; o.fillRect(0, 0, out.width, out.height); o.drawImage(c, 0, 0);
+    const blob = await new Promise(res => out.toBlob(res, "image/png"));
+    return new File([blob], "signature.png", { type: "image/png" });
+  }
 
   document.getElementById("langBtn").addEventListener("click", () => {
     lang = lang === "en" ? "es" : "en";
